@@ -2,6 +2,7 @@
 #define BROWSER_HISTORY_SIMULATION
 
 #include <string>
+#include <vector>
 
 void create_log_path();
 void add_log(const std::string& action, const std::string& value);
@@ -28,6 +29,7 @@ public:
     bool forward();
     std::string current_url() const;
     void print_history();
+    std::vector<std::string> get_all();
 };
 
 #endif // BROWSER_HISTORY_SIMULATION

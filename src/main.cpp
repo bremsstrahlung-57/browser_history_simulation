@@ -15,18 +15,6 @@
 
 using namespace ftxui;
 
-ButtonOption ButtonStyle() {
-    auto option = ButtonOption::Animated();
-    option.transform = [](const EntryState& s) {
-        auto element = text(s.label);
-        if (s.focused) {
-            element |= bold;
-        }
-        return element | center | borderEmpty | flex;
-    };
-    return option;
-}
-
 void test(XOR_LINKED_LIST& browser_history, bool do_test);
 
 int main(int argc, char** argv) {
@@ -34,30 +22,45 @@ int main(int argc, char** argv) {
     test(browser_history, false);
 
     std::string URL;
-    auto action_visit = [&] { browser_history.visit(URL); };
+    std::vector<std::string> history_lines;
+
+    auto action_visit = [&] { browser_history.visit(URL); URL.clear(); };
     auto action_back = [&] { browser_history.back(); };
     auto action_forward = [&] { browser_history.forward(); };
+    auto action_show_history = [&] { history_lines = browser_history.get_all(); };
     Component input_URL = Input(&URL, "URL");
+
+    auto screen = ScreenInteractive::FitComponent();
 
     auto buttons = Container::Vertical({
                        input_URL,
-                       Renderer([] { return separator(); }),
+                       Renderer([] { return separatorHeavy(); }),
                        Container::Horizontal({
-                           Button("Visit", action_visit, ButtonOption::Simple()),
-                           Button("Back", action_back, ButtonOption::Simple()),
-                           Button("Forward", action_forward, ButtonOption::Simple()),
+                           Button("Visit", action_visit, ButtonOption::Animated()),
+                           Button("Back", action_back, ButtonOption::Animated()),
+                           Button("Forward", action_forward, ButtonOption::Animated()),
+                           Button("Show History", action_show_history, ButtonOption::Animated()),
+                           Button("Exit", screen.ExitLoopClosure(), ButtonOption::Animated()),
                        }),
                    })
         | flex;
 
-    auto component = Renderer(buttons, [&] {
-        return vbox({
-                   buttons->Render() | flex,
-               })
-            | flex | border;
+    auto history_view = Renderer([&] {
+        Elements items;
+        for (auto& url : history_lines) {
+            items.push_back(text(url));
+        }
+        return vbox(std::move(items)) | border;
     });
 
-    auto screen = ScreenInteractive::FitComponent();
+    auto component = Renderer(buttons, [&] {
+        return vbox({
+                   text("Currently at: " + browser_history.current_url()) | bold | color(Color::GreenLight),
+                   buttons->Render() | flex,
+                   history_view->Render(),
+               })
+            | flex | borderHeavy;
+    });
     screen.Loop(component);
     return 0;
 }
@@ -89,6 +92,7 @@ void test(XOR_LINKED_LIST& browser_history, bool do_test) {
                   << std::endl;
 
         browser_history.forward(); // Should fail
+        
+        std::cout << "\nProgram finished. Destructor will now clean up remaining nodes.\n";
     }
-    std::cout << "\nProgram finished. Destructor will now clean up remaining nodes.\n";
 }

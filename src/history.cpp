@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <vector>
 
 namespace fs = std::filesystem;
 
@@ -231,10 +232,8 @@ bool XOR_LINKED_LIST::forward() {
  */
 std::string XOR_LINKED_LIST::current_url() const {
     if (!head) {
-        add_log("CUREENT URL", "History is empty");
         return "[History is empty]";
     }
-    add_log("CURRENT URL", curr->url);
     return curr->url;
 };
 
@@ -244,7 +243,7 @@ std::string XOR_LINKED_LIST::current_url() const {
 void XOR_LINKED_LIST::print_history() {
     if (!head) {
         // std::cout << "[History is empty]\n";
-        add_log("GET HISTORY", "History is empty");
+        add_log("PRINT HISTORY", "History is empty");
         return;
     }
 
@@ -263,5 +262,30 @@ void XOR_LINKED_LIST::print_history() {
     }
     std::cout << "===============\n"
               << std::endl;
-    add_log("GET HISTORY", "History printed");
+    add_log("PRINT HISTORY", "History printed");
 };
+
+std::vector<std::string> XOR_LINKED_LIST::get_all() {
+    std::vector<std::string> full_history;
+
+    if (!head) {
+        add_log("GET HISTORY", "History is empty");
+        return full_history;
+    }
+
+    Node* current_node = head;
+    Node* prev_node = nullptr;
+
+    while (current_node != nullptr) {
+        if (current_node == curr) {
+            full_history.push_back(" >[" + current_node->url + "]< ");
+        } else {
+            full_history.push_back("   " + current_node->url + "   ");
+        }
+        Node* next_node = XOR(prev_node, current_node->npx);
+        prev_node = current_node;
+        current_node = next_node;
+    }
+    add_log("GET HISTORY", "History given");
+    return full_history;
+}

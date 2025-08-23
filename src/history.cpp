@@ -7,31 +7,54 @@
 
 namespace fs = std::filesystem;
 
+/**
+ * @brief Make path to new log file according to date.
+ * @return path of log file. Format: `<present_data>.log`.
+ */
+fs::path get_log_path() {
+    fs::path dir_path = "../var";
+
+    std::time_t now = std::time(nullptr);
+    char date[20];
+    std::strftime(date, sizeof(date), "%Y-%m-%d", std::localtime(&now));
+
+    return dir_path / (std::string(date) + ".log");
+}
+
+/**
+ * @brief Initializes/Creates `var` folder and log files(path from `get_log_file()`) for logging. Called from constructor of `XOR_LINKED_LIST`
+ */
+void create_log_path() {
+    fs::path dir_path = "../var";
+    fs::path log_path = get_log_path();
+    try {
+        if (!fs::exists(dir_path)) {
+            fs::create_directories(dir_path);
+        }
+
+        if (!fs::exists(log_path)) {
+            std::ofstream file(log_path, std::ios::app);
+            file.close();
+        }
+    } catch (const std::filesystem::filesystem_error& e) {
+        std::cerr << "Error creating log path: " << e.what() << std::endl;
+        exit(EXIT_FAILURE);
+    }
+}
+
+/**
+ * @brief Adds logs to file.
+ * @param action The action that has happened (VISITS,FORWARD, BACK GET HISTORY, CURRENT URL, CLEARING, DELETING).
+ * @param value The value on which action has happened. Generally will be node/websites.
+ */
 void add_log(const std::string& action, const std::string& value) {
+    fs::path log_path = get_log_path();
     std::time_t now = std::time(nullptr);
     char buffer[100];
     std::strftime(buffer, sizeof(buffer), "[%Y-%m-%d] %H:%M:%S\t", std::localtime(&now));
 
-    std::ofstream out("var/.log", std::ios::app);
+    std::ofstream out(log_path, std::ios::app);
     out << buffer << "[" << action << "] " << value << "\n";
-}
-
-void create_log_path() {
-    fs::path dir_path = "var";
-    try {
-        std::filesystem::create_directory(dir_path);
-        std::ofstream file("var/.log");
-
-        if (file.is_open()) {
-            file.close();
-        } else {
-            std::cerr << "Error creating log file." << std::endl;
-            exit(EXIT_FAILURE);
-        }
-    } catch (const std::filesystem::filesystem_error& e) {
-        std::cerr << "Error creating directory: " << e.what() << std::endl;
-        exit(EXIT_FAILURE);
-    }
 }
 
 /**
@@ -54,12 +77,14 @@ XOR_LINKED_LIST::~XOR_LINKED_LIST() {
 
     while (current_node != nullptr) {
         Node* next_node = XOR(current_node->npx, prev_node);
-        std::cout << "\033[1;31m[deleting " << current_node->url << "]\033[0m\n";
+        // std::cout << "\033[1;31m[deleting " << current_node->url << "]\033[0m\n";
+        add_log("DELETING", current_node->url);
         Node* to_Delete = current_node;
         prev_node = current_node;
         current_node = next_node;
         delete to_Delete;
     }
+    add_log("PROGRAM COMPLETED", "Finished");
 }
 
 /**
@@ -102,9 +127,15 @@ void XOR_LINKED_LIST::delete_forward_history() {
  * @param URL Address pointer of `const std::string` of URL to be added (visited).
  */
 void XOR_LINKED_LIST::visit(const std::string& URL) {
+    if (URL.empty()) {
+        // std::cout << "\033[1;31m[Enter Valid URL]\033[0m\\n";
+        add_log("VISITS", "Wrong URL. Enter Valid URL");
+        return;
+    }
+
     if (curr != tail) {
-        std::cout << "\033[1;33m[clearing forward history]\033[0m\n";
-        add_log("clearing", "forward history");
+        // std::cout << "\033[1;33m[clearing forward history]\033[0m\n";
+        add_log("CLEARING", "Forward History");
         Node* p = head;
         Node* prev_p = nullptr;
         while (p != curr) {
@@ -119,8 +150,8 @@ void XOR_LINKED_LIST::visit(const std::string& URL) {
 
         Node* prev_del = curr;
         while (node_to_delete) {
-            std::cout << "\033[1;31m[deleting " << node_to_delete->url << "]\033[0m\n";
-            add_log("deleting", node_to_delete->url);
+            // std::cout << "\033[1;31m[deleting " << node_to_delete->url << "]\033[0m\n";
+            add_log("DELETING", node_to_delete->url);
             Node* next_del = XOR(prev_del, node_to_delete->npx);
             delete node_to_delete;
             prev_del = node_to_delete;
@@ -129,8 +160,8 @@ void XOR_LINKED_LIST::visit(const std::string& URL) {
     }
 
     Node* new_node = new Node { URL, nullptr };
-    std::cout << "\033[1;32m[visits " << URL << "]\033[0m\n";
-    add_log("visits", URL);
+    // std::cout << "\033[1;32m[visits " << URL << "]\033[0m\n";
+    add_log("VISITS", URL);
 
     if (!head) {
         head = tail = curr = new_node;
@@ -149,11 +180,11 @@ void XOR_LINKED_LIST::visit(const std::string& URL) {
  */
 bool XOR_LINKED_LIST::back() {
     if (!curr || curr == head) {
-        std::cout << "\033[1;31m[cannot go back]\033[0m\n";
+        // std::cout << "\033[1;31m[cannot go back]\033[0m\n";
         if (!curr) {
-            add_log("go back", "cannot go back, empty history");
+            add_log("BACK", "Cannot go back, empty history");
         } else {
-            add_log("go back", "cannot go back, at home or first website/node");
+            add_log("BACK", "Cannot go back, at home or first website/node");
         }
         return false;
     }
@@ -174,11 +205,11 @@ bool XOR_LINKED_LIST::back() {
  */
 bool XOR_LINKED_LIST::forward() {
     if (!curr || curr == tail) {
-        std::cout << "\033[1;31m[cannot go forward]\033[0m\n";
+        // std::cout << "\033[1;31m[cannot go forward]\033[0m\n";
         if (!curr) {
-            add_log("go forward", "cannot go forward, empty history");
+            add_log("FORWARD", "Cannot go forward, empty history");
         } else {
-            add_log("go forward", "cannot go forward, at the latest or newest website/node");
+            add_log("FORWARD", "Cannot go forward, at the latest or newest website/node");
         }
         return false;
     }
@@ -200,10 +231,10 @@ bool XOR_LINKED_LIST::forward() {
  */
 std::string XOR_LINKED_LIST::current_url() const {
     if (!head) {
-        add_log("current url", "History is empty");
+        add_log("CUREENT URL", "History is empty");
         return "[History is empty]";
     }
-    add_log("current url", curr->url);
+    add_log("CURRENT URL", curr->url);
     return curr->url;
 };
 
@@ -212,11 +243,11 @@ std::string XOR_LINKED_LIST::current_url() const {
  */
 void XOR_LINKED_LIST::print_history() {
     if (!head) {
-        std::cout << "[History is empty]\n";
-        add_log("print history", "History is empty");
+        // std::cout << "[History is empty]\n";
+        add_log("GET HISTORY", "History is empty");
         return;
     }
-    
+
     Node* current_node = head;
     Node* prev_node = nullptr;
     std::cout << "\n=== History ===" << std::endl;
@@ -231,6 +262,6 @@ void XOR_LINKED_LIST::print_history() {
         current_node = next_node;
     }
     std::cout << "===============\n"
-    << std::endl;
-    add_log("print history", "History printed");
+              << std::endl;
+    add_log("GET HISTORY", "History printed");
 };

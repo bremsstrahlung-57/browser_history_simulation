@@ -1,6 +1,5 @@
 #include "../include/history.hpp"
 #include <iostream>
-#include <memory>
 #include <string>
 
 #include "ftxui/component/captured_mouse.hpp"
@@ -16,53 +15,80 @@
 
 using namespace ftxui;
 
+ButtonOption ButtonStyle() {
+    auto option = ButtonOption::Animated();
+    option.transform = [](const EntryState& s) {
+        auto element = text(s.label);
+        if (s.focused) {
+            element |= bold;
+        }
+        return element | center | borderEmpty | flex;
+    };
+    return option;
+}
+
+void test(XOR_LINKED_LIST& browser_history, bool do_test);
+
 int main(int argc, char** argv) {
     XOR_LINKED_LIST browser_history;
-    browser_history.visit("google.com");
-    browser_history.visit("wikipedia.org");
-    browser_history.visit("github.com");
+    test(browser_history, false);
 
-    browser_history.print_history();
-    std::cout << "Current page: " << browser_history.current_url() << std::endl
-              << std::endl;
+    std::string URL;
+    auto action_visit = [&] { browser_history.visit(URL); };
+    auto action_back = [&] { browser_history.back(); };
+    auto action_forward = [&] { browser_history.forward(); };
+    Component input_URL = Input(&URL, "URL");
 
-    browser_history.back(); // Go to wikipedia.org
-    browser_history.back(); // Go to google.com
-    browser_history.forward(); // Go back to wikipedia.org
+    auto buttons = Container::Vertical({
+                       input_URL,
+                       Renderer([] { return separator(); }),
+                       Container::Horizontal({
+                           Button("Visit", action_visit, ButtonOption::Simple()),
+                           Button("Back", action_back, ButtonOption::Simple()),
+                           Button("Forward", action_forward, ButtonOption::Simple()),
+                       }),
+                   })
+        | flex;
 
-    browser_history.print_history();
-    std::cout << "Current page: " << browser_history.current_url() << std::endl
-              << std::endl;
+    auto component = Renderer(buttons, [&] {
+        return vbox({
+                   buttons->Render() | flex,
+               })
+            | flex | border;
+    });
 
-    // This is the key test. Visiting a new site should delete the forward history ("github.com")
-    browser_history.visit("stackoverflow.com");
-
-    browser_history.print_history();
-    std::cout << "Current page: " << browser_history.current_url() << std::endl
-              << std::endl;
-
-    browser_history.forward(); // Should fail
-
-    std::cout << "\nProgram finished. Destructor will now clean up remaining nodes.\n";
-
-    // std::string URL;
-    // auto action_visit = [&] { browser_history.visit(URL); };
-    // auto action_back = [&] { browser_history.back(); };
-    // auto action_forward = [&] { browser_history.forward(); };
-    // auto action_renderer = Renderer([&] { return text("History"); });
-
-    // auto buttons = Container::Vertical({
-    //                    action_renderer,
-    //                    Renderer([] { return separator(); }),
-    //                    Container::Horizontal({
-    //                        Button("Visit", action_visit, ButtonOption::Simple()),
-    //                        Button("Back", action_back, ButtonOption::Simple()),
-    //                        Button("Forward", action_forward, ButtonOption::Simple()),
-    //                    }),
-    //                })
-    //     | border;
-
-    // auto screen = ScreenInteractive::FitComponent();
-    // screen.Loop(buttons);
+    auto screen = ScreenInteractive::FitComponent();
+    screen.Loop(component);
     return 0;
+}
+
+void test(XOR_LINKED_LIST& browser_history, bool do_test) {
+    if (do_test) {
+
+        browser_history.visit("google.com");
+        browser_history.visit("wikipedia.org");
+        browser_history.visit("github.com");
+
+        browser_history.print_history();
+        std::cout << "Current page: " << browser_history.current_url() << std::endl
+                  << std::endl;
+
+        browser_history.back(); // Go to wikipedia.org
+        browser_history.back(); // Go to google.com
+        browser_history.forward(); // Go back to wikipedia.org
+
+        browser_history.print_history();
+        std::cout << "Current page: " << browser_history.current_url() << std::endl
+                  << std::endl;
+
+        // This is the key test. Visiting a new site should delete the forward history ("github.com")
+        browser_history.visit("stackoverflow.com");
+
+        browser_history.print_history();
+        std::cout << "Current page: " << browser_history.current_url() << std::endl
+                  << std::endl;
+
+        browser_history.forward(); // Should fail
+    }
+    std::cout << "\nProgram finished. Destructor will now clean up remaining nodes.\n";
 }

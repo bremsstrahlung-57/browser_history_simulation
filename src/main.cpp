@@ -8,60 +8,61 @@
 #include "ftxui/component/component_base.hpp"
 #include "ftxui/component/component_options.hpp"
 #include "ftxui/component/screen_interactive.hpp"
+#include "ftxui/dom/canvas.hpp"
 #include "ftxui/dom/elements.hpp"
+#include "ftxui/dom/linear_gradient.hpp"
+#include "ftxui/screen/color.hpp"
 #include "ftxui/util/ref.hpp"
 
+using namespace ftxui;
+
 int main(int argc, char** argv) {
+    XOR_LINKED_LIST browser_history;
+    browser_history.visit("google.com");
+    browser_history.visit("wikipedia.org");
+    browser_history.visit("github.com");
 
-    using namespace ftxui;
+    browser_history.print_history();
+    std::cout << "Current page: " << browser_history.current_url() << std::endl
+              << std::endl;
 
-    std::string URL;
+    browser_history.back(); // Go to wikipedia.org
+    browser_history.back(); // Go to google.com
+    browser_history.forward(); // Go back to wikipedia.org
 
-    Component input_url = Input(&URL, "URL");
+    browser_history.print_history();
+    std::cout << "Current page: " << browser_history.current_url() << std::endl
+              << std::endl;
 
-    auto component = Container::Vertical({
-        input_url,
-    });
-    auto renderer = Renderer(component, [&] {
-        return vbox({
-                   hbox(text(" URL : "), input_url->Render()),
-                   separator(),
-                   text("Website you want to visit - " + URL),
-               })
-            | border;
-    });
+    // This is the key test. Visiting a new site should delete the forward history ("github.com")
+    browser_history.visit("stackoverflow.com");
 
-    auto screen = ScreenInteractive::TerminalOutput();
-    screen.Loop(renderer);
+    browser_history.print_history();
+    std::cout << "Current page: " << browser_history.current_url() << std::endl
+              << std::endl;
 
-    // XOR_LINKED_LIST browser_history;
+    browser_history.forward(); // Should fail
 
-    // browser_history.visit("google.com");
-    // browser_history.visit("wikipedia.org");
-    // browser_history.visit("github.com");
+    std::cout << "\nProgram finished. Destructor will now clean up remaining nodes.\n";
 
-    // browser_history.print_history();
-    // std::cout << "Current page: " << browser_history.current_url() << std::endl
-    //           << std::endl;
+    // std::string URL;
+    // auto action_visit = [&] { browser_history.visit(URL); };
+    // auto action_back = [&] { browser_history.back(); };
+    // auto action_forward = [&] { browser_history.forward(); };
+    // auto action_renderer = Renderer([&] { return text("History"); });
 
-    // browser_history.back(); // Go to wikipedia.org
-    // browser_history.back(); // Go to google.com
-    // browser_history.forward(); // Go back to wikipedia.org
+    // auto buttons = Container::Vertical({
+    //                    action_renderer,
+    //                    Renderer([] { return separator(); }),
+    //                    Container::Horizontal({
+    //                        Button("Visit", action_visit, ButtonOption::Simple()),
+    //                        Button("Back", action_back, ButtonOption::Simple()),
+    //                        Button("Forward", action_forward, ButtonOption::Simple()),
+    //                    }),
+    //                })
+    //     | border;
 
-    // browser_history.print_history();
-    // std::cout << "Current page: " << browser_history.current_url() << std::endl
-    //           << std::endl;
-
-    // // This is the key test. Visiting a new site should delete the forward history ("github.com")
-    // browser_history.visit("stackoverflow.com");
-
-    // browser_history.print_history();
-    // std::cout << "Current page: " << browser_history.current_url() << std::endl
-    //           << std::endl;
-
-    // browser_history.forward(); // Should fail
-
-    // std::cout << "\nProgram finished. Destructor will now clean up remaining nodes.\n";
-
+    // auto screen = ScreenInteractive::FitComponent();
+    // screen.Loop(buttons);
     return 0;
 }

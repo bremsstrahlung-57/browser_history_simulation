@@ -1,6 +1,38 @@
 #include "../include/history.hpp"
 #include <cstdint>
+#include <ctime>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+
+namespace fs = std::filesystem;
+
+void add_log(const std::string& action, const std::string& value) {
+    std::time_t now = std::time(nullptr);
+    char buffer[100];
+    std::strftime(buffer, sizeof(buffer), "[%Y-%m-%d] %H:%M:%S\t", std::localtime(&now));
+
+    std::ofstream out("var/.log", std::ios::app);
+    out << buffer << "[" << action << "] " << value << "\n";
+}
+
+void create_log_path() {
+    fs::path dir_path = "var";
+    try {
+        std::filesystem::create_directory(dir_path);
+        std::ofstream file("var/.log");
+
+        if (file.is_open()) {
+            file.close();
+        } else {
+            std::cerr << "Error creating log file." << std::endl;
+            exit(EXIT_FAILURE);
+        }
+    } catch (const std::filesystem::filesystem_error& e) {
+        std::cerr << "Error creating directory: " << e.what() << std::endl;
+        exit(EXIT_FAILURE);
+    }
+}
 
 /**
  * @brief Constructor for XOR_LINKED_LIST
@@ -9,7 +41,9 @@
 XOR_LINKED_LIST::XOR_LINKED_LIST()
     : head(nullptr)
     , tail(nullptr)
-    , curr(nullptr) { }
+    , curr(nullptr) {
+    create_log_path();
+}
 
 /**
  * @brief Deconstructor for XOR_LINKED_LIST
@@ -33,15 +67,16 @@ XOR_LINKED_LIST::~XOR_LINKED_LIST() {
  * @param a First node pointer
  * @param b Second node pointer
  * @return Node pointer representing XOR of input addresses
- * 
+ *
  */
-Node* XOR_LINKED_LIST::XOR(Node* a, Node* b) {
-    return (Node*)((uintptr_t)(a) ^ (uintptr_t)(b));
+XOR_LINKED_LIST::Node* XOR_LINKED_LIST::XOR(XOR_LINKED_LIST::Node* a, XOR_LINKED_LIST::Node* b) {
+    return reinterpret_cast<XOR_LINKED_LIST::Node*>(
+        (uintptr_t)(a) ^ (uintptr_t)(b));
 }
 
 /**
  * @brief Helper function used for clearing the nodes if new site is visited not after visiting last site i.e., going back.
- * 
+ *
  */
 void XOR_LINKED_LIST::delete_forward_history() {
     if (!curr || curr == tail) {
@@ -63,12 +98,13 @@ void XOR_LINKED_LIST::delete_forward_history() {
 }
 
 /**
- * @brief It works as creating/appending/adding new nodes to XOR linked list. 
+ * @brief It works as creating/appending/adding new nodes to XOR linked list.
  * @param URL Address pointer of `const std::string` of URL to be added (visited).
  */
 void XOR_LINKED_LIST::visit(const std::string& URL) {
     if (curr != tail) {
         std::cout << "\033[1;33m[clearing forward history]\033[0m\n";
+        add_log("clearing", "forward history");
         Node* p = head;
         Node* prev_p = nullptr;
         while (p != curr) {
@@ -84,6 +120,7 @@ void XOR_LINKED_LIST::visit(const std::string& URL) {
         Node* prev_del = curr;
         while (node_to_delete) {
             std::cout << "\033[1;31m[deleting " << node_to_delete->url << "]\033[0m\n";
+            add_log("deleting", node_to_delete->url);
             Node* next_del = XOR(prev_del, node_to_delete->npx);
             delete node_to_delete;
             prev_del = node_to_delete;
@@ -93,6 +130,7 @@ void XOR_LINKED_LIST::visit(const std::string& URL) {
 
     Node* new_node = new Node { URL, nullptr };
     std::cout << "\033[1;32m[visits " << URL << "]\033[0m\n";
+    add_log("visits", URL);
 
     if (!head) {
         head = tail = curr = new_node;
@@ -112,6 +150,11 @@ void XOR_LINKED_LIST::visit(const std::string& URL) {
 bool XOR_LINKED_LIST::back() {
     if (!curr || curr == head) {
         std::cout << "\033[1;31m[cannot go back]\033[0m\n";
+        if (!curr) {
+            add_log("go back", "cannot go back, empty history");
+        } else {
+            add_log("go back", "cannot go back, at home or first website/node");
+        }
         return false;
     }
     Node* p = tail;
@@ -130,8 +173,13 @@ bool XOR_LINKED_LIST::back() {
  * @return If successful/can go forward, returns `true` otherwise `false`.
  */
 bool XOR_LINKED_LIST::forward() {
-    if (!curr || curr == tail || head->npx == nullptr) {
+    if (!curr || curr == tail) {
         std::cout << "\033[1;31m[cannot go forward]\033[0m\n";
+        if (!curr) {
+            add_log("go forward", "cannot go forward, empty history");
+        } else {
+            add_log("go forward", "cannot go forward, at the latest or newest website/node");
+        }
         return false;
     }
 
@@ -152,11 +200,12 @@ bool XOR_LINKED_LIST::forward() {
  */
 std::string XOR_LINKED_LIST::current_url() const {
     if (!head) {
+        add_log("current url", "History is empty");
         return "[History is empty]";
     }
+    add_log("current url", curr->url);
     return curr->url;
 };
-
 
 /**
  * @brief Prints the whole list of history. All the nodes/websites visited. Also tells where you currently at.
@@ -164,9 +213,10 @@ std::string XOR_LINKED_LIST::current_url() const {
 void XOR_LINKED_LIST::print_history() {
     if (!head) {
         std::cout << "[History is empty]\n";
+        add_log("print history", "History is empty");
         return;
     }
-
+    
     Node* current_node = head;
     Node* prev_node = nullptr;
     std::cout << "\n=== History ===" << std::endl;
@@ -181,5 +231,6 @@ void XOR_LINKED_LIST::print_history() {
         current_node = next_node;
     }
     std::cout << "===============\n"
-              << std::endl;
+    << std::endl;
+    add_log("print history", "History printed");
 };

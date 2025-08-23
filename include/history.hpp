@@ -3,13 +3,15 @@
 
 #include <string>
 
-struct Node {
-    std::string url;
-    Node* npx;
-};
+void create_log_path();
+void add_log(const std::string& action, const std::string& value);
 
 class XOR_LINKED_LIST {
 private:
+    struct Node {
+        std::string url;
+        Node* npx;
+    };
     Node* curr;
     Node* head;
     Node* tail;

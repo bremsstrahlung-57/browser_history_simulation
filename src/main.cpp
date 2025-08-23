@@ -65,6 +65,9 @@ int main(int argc, char** argv) {
     return 0;
 }
 
+/// @brief For debugging, checking if function works as intended or not
+/// @param browser_history Address of XOR_LINKED_LIST defined
+/// @param do_test true if want to check otherwise false
 void test(XOR_LINKED_LIST& browser_history, bool do_test) {
     if (do_test) {
 
@@ -76,23 +79,22 @@ void test(XOR_LINKED_LIST& browser_history, bool do_test) {
         std::cout << "Current page: " << browser_history.current_url() << std::endl
                   << std::endl;
 
-        browser_history.back(); // Go to wikipedia.org
-        browser_history.back(); // Go to google.com
-        browser_history.forward(); // Go back to wikipedia.org
+        browser_history.back();
+        browser_history.back();
+        browser_history.forward();
 
         browser_history.print_history();
         std::cout << "Current page: " << browser_history.current_url() << std::endl
                   << std::endl;
 
-        // This is the key test. Visiting a new site should delete the forward history ("github.com")
         browser_history.visit("stackoverflow.com");
 
         browser_history.print_history();
         std::cout << "Current page: " << browser_history.current_url() << std::endl
                   << std::endl;
 
-        browser_history.forward(); // Should fail
-        
+        browser_history.forward();
+
         std::cout << "\nProgram finished. Destructor will now clean up remaining nodes.\n";
     }
 }
